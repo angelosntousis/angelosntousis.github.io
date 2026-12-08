@@ -2,22 +2,28 @@ export const site = {
   url: "https://angelosntousis.github.io",
   name: "Angelos Ntousis",
   greekName: "Άγγελος Ντούσης",
-  description: "Mathematician studying AI. Sampling, optimization and probability.",
+  tagline: "Sampling & Optimization",
+  description: "MSc student in Artificial Intelligence at the University of Amsterdam, working on sampling, optimization and probability.",
   email: "angelos.ntousis@student.uva.nl",
 };
 
 export const links = [
-  { label: "email", href: `mailto:${site.email}` },
-  { label: "scholar", href: "https://scholar.google.com/citations?user=krsoRTMAAAAJ" },
-  { label: "github", href: "https://github.com/angelosntousis" },
-  { label: "linkedin", href: "https://www.linkedin.com/in/angelosntousis/" },
-  { label: "x", href: "https://x.com/angelosntousis" },
+  { label: "Email", href: `mailto:${site.email}` },
+  { label: "Google Scholar", href: "https://scholar.google.com/citations?user=krsoRTMAAAAJ" },
+  { label: "GitHub", href: "https://github.com/angelosntousis" },
+  { label: "LinkedIn", href: "https://www.linkedin.com/in/angelosntousis/" },
+  { label: "X", href: "https://x.com/angelosntousis" },
 ];
 
-export const intro = [
-  "I studied mathematics and I’m now doing a master’s in AI at the University of Amsterdam.",
-  "I like the part of machine learning where there are theorems: sampling, optimization and probability. I also like making models run.",
-];
+// The home page bio, in Markdown.
+export const bio = `
+I’m doing my master’s in Artificial Intelligence at the University of Amsterdam, after a BSc in Mathematics at the National and Kapodistrian University of Athens. I’m interested in the part of machine learning where there are theorems: sampling, optimization and probability.
+
+As a research intern at the Archimedes Research Unit, I worked on sampling and optimization beyond global smoothness, which led to [a paper on tamed Langevin schemes](/research/) with Iosif Lytras. Before that I did satellite image segmentation at Demokritos, supervised by Basileios G. Gatos, and I spent summer 2026 on ML infrastructure at Optasia.
+`;
+
+export const researchIntro =
+  "I study how to sample from and optimize over distributions that fall outside the comfortable setting: non-log-concave targets, and gradients that grow faster than linearly.";
 
 export const papers = [
   {
@@ -30,18 +36,4 @@ export const papers = [
       "Plain Langevin sampling can blow up when the gradient grows faster than linearly. We analyse two tamed schemes that stay stable, and prove non-asymptotic error bounds for them.",
     post: "sampling-mixing-and-taming",
   },
-];
-
-// Add entries here and a "Projects" section appears on the home page.
-export const projects: { title: string; description: string; href: string }[] = [];
-
-export const education = [
-  { date: "2026–now", title: "MSc Artificial Intelligence", place: "University of Amsterdam" },
-  { date: "2020–2025", title: "BSc Mathematics", place: "National and Kapodistrian University of Athens" },
-];
-
-export const experience = [
-  { date: "summer 2026", title: "ML Infrastructure Engineer", place: "Optasia", description: "Model serving and ML infrastructure." },
-  { date: "summer 2025 – Feb 2026", title: "AI Research Intern", place: "Archimedes Research Unit", description: "Sampling and optimization beyond global smoothness." },
-  { date: "2024–2025", title: "Research", place: "Computational Intelligence Laboratory, Demokritos", description: "Satellite image segmentation, supervised by Basileios G. Gatos." },
 ];

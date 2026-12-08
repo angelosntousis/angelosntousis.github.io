@@ -11,7 +11,7 @@ npm run build    # output in dist/
 
 ## Editing
 
-- **Bio, papers, experience, projects:** `src/content/site.ts`
+- **Bio, links, papers:** `src/content/site.ts`
 - **New post:** add `src/content/posts/my-post.md`. The file name becomes the URL.
 
 ```md

@@ -1,8 +1,15 @@
-import "@fontsource-variable/eb-garamond";
-import "@fontsource-variable/eb-garamond/wght-italic.css";
+import "@fontsource-variable/newsreader";
+import "@fontsource-variable/dm-sans";
 import "katex/dist/katex.min.css";
 import "./styles.css";
-import { startSampler } from "./sampler";
 
-const figure = document.querySelector<HTMLElement>(".sampler");
-if (figure) startSampler(figure);
+const root = document.documentElement;
+
+document.querySelector(".theme-toggle")?.addEventListener("click", () => {
+  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+  try {
+    localStorage.setItem("theme", root.dataset.theme);
+  } catch {
+    // Storage can be blocked; the choice then lasts for this page only.
+  }
+});
