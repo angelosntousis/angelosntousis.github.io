@@ -1,4 +1,4 @@
-export type WritingPost = {
+export type Post = {
   slug: string;
   title: string;
   date: string;
@@ -6,38 +6,31 @@ export type WritingPost = {
   content: string;
 };
 
-const postFiles = import.meta.glob("./posts/*.md", {
-  eager: true,
-  query: "?raw",
-  import: "default",
-}) as Record<string, string>;
+const files = import.meta.glob<string>("./posts/*.md", { eager: true, query: "?raw", import: "default" });
 
-const readFrontMatter = (source: string) => {
-  const match = source.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
-  if (!match) throw new Error("A writing post is missing its front matter.");
+const parse = (path: string, source: string): Post => {
+  const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  if (!match) throw new Error(`${path} is missing its front matter.`);
 
-  const metadata = Object.fromEntries(
-    match[1].split("\n").map((line) => {
-      const separator = line.indexOf(":");
-      const key = line.slice(0, separator).trim();
-      const value = line.slice(separator + 1).trim().replace(/^['"]|['"]$/g, "");
-      return [key, value];
-    }),
-  );
+  const meta: Record<string, string> = {};
+  for (const line of match[1].split(/\r?\n/)) {
+    const at = line.indexOf(":");
+    meta[line.slice(0, at).trim()] = line.slice(at + 1).trim().replace(/^["']|["']$/g, "");
+  }
+  for (const key of ["title", "date", "summary"]) {
+    if (!meta[key]) throw new Error(`${path} is missing "${key}".`);
+  }
 
-  return { metadata, content: match[2].trim() };
+  return {
+    slug: path.split("/").pop()!.replace(/\.md$/, ""),
+    title: meta.title,
+    date: meta.date,
+    summary: meta.summary,
+    // A one-line $$…$$ would otherwise be typeset as inline math.
+    content: match[2].trim().replace(/^\$\$(.+)\$\$[ \t]*$/gm, (_, tex) => `$$\n${tex}\n$$`),
+  };
 };
 
-export const writingPosts: WritingPost[] = Object.entries(postFiles)
-  .map(([path, source]) => {
-    const { metadata, content } = readFrontMatter(source);
-    return {
-      slug: path.split("/").pop()!.replace(/\.md$/, ""),
-      title: metadata.title,
-      date: metadata.date,
-      summary: metadata.summary,
-      content,
-    };
-  })
+export const posts: Post[] = Object.entries(files)
+  .map(([path, source]) => parse(path, source))
   .sort((a, b) => b.date.localeCompare(a.date));
-

@@ -38,7 +38,7 @@ $$
 
 This leads to two stable discretizations: the tamed Euler scheme kTULA and a tamed randomized midpoint scheme, tRLMC.
 
-To measure convergence, we consider several complementary notions of distance between probability distributions. The Kullback--Leibler divergence is
+To measure convergence, we consider several complementary notions of distance between probability distributions. The Kullback–Leibler divergence is
 
 $$
 \mathrm{KL}(\mu\|\nu)=\int \log\!\left(\frac{d\mu}{d\nu}\right)d\mu,

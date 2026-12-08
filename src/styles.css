@@ -1,0 +1,115 @@
+:root {
+  --ink: #11110f;
+  --muted: #66665f;
+  --rule: #e4e4de;
+  --blue: #1036ff;
+  --paper: #fff;
+  --tint: #f6f6f2;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  width: min(100% - 40px, 660px);
+  margin: 0 auto;
+  background: var(--paper);
+  color: var(--ink);
+  font: 19px/1.55 "EB Garamond Variable", Garamond, Georgia, serif;
+}
+h1, h2, h3, p, ul, figure { margin: 0; padding: 0; }
+a { color: inherit; text-decoration-color: #b9b9b0; text-underline-offset: 3px; }
+a:hover { color: var(--blue); text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+
+nav { display: flex; flex-wrap: wrap; gap: 4px 20px; font: 13px var(--mono); }
+nav a { color: var(--blue); }
+
+/* home */
+.hero { padding-top: 56px; }
+.hero img { display: block; width: 300px; max-width: 80%; height: auto; margin: 0 0 28px -8px; mix-blend-mode: multiply; }
+h1 { font-size: 42px; font-weight: 500; line-height: 1.1; letter-spacing: -0.01em; }
+.greek { margin: 2px 0 24px; color: var(--muted); }
+.hero p + p:not(.greek) { margin-top: 12px; }
+.hero nav { margin-top: 22px; }
+
+section { margin-top: 72px; scroll-margin-top: 24px; }
+h2 {
+  margin-bottom: 24px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--muted);
+  font: 400 12px var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+h3 { font-size: 20px; font-weight: 500; line-height: 1.35; }
+article + article { margin-top: 32px; }
+section article > p { margin-top: 8px; }
+.meta { color: var(--muted); font-size: 16px; }
+.meta strong { color: var(--ink); font-weight: 500; }
+
+.list { list-style: none; }
+.list li { display: grid; grid-template-columns: 104px 1fr; gap: 20px; }
+.list li + li { margin-top: 24px; }
+.list time, .when { padding-top: 5px; color: var(--muted); font: 12px var(--mono); }
+.list p { color: var(--muted); font-size: 17px; line-height: 1.45; }
+
+/* sampler figure */
+.sampler { margin-top: 36px; }
+.sampler[hidden] { display: none; }
+.sampler canvas { display: block; width: 100%; height: 170px; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font: 12px var(--mono); }
+.controls button {
+  padding: 5px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.controls button[aria-pressed="true"] { border-color: var(--blue); color: var(--blue); }
+.controls output { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+figcaption { margin-top: 12px; color: var(--muted); font-size: 16px; line-height: 1.45; }
+
+footer { margin-top: 88px; padding: 24px 0 40px; border-top: 1px solid var(--rule); }
+
+/* articles */
+.back { display: inline-block; margin-top: 36px; color: var(--blue); font: 13px var(--mono); }
+.article-header { margin-top: 56px; }
+.article-header time { color: var(--muted); font: 12px var(--mono); }
+.article-header h1 { margin: 10px 0 12px; }
+.article-header p { color: var(--muted); }
+
+.prose { margin-top: 40px; font-size: 20px; line-height: 1.6; overflow-wrap: break-word; }
+.prose > * { margin: 0 0 1.1em; }
+.prose h2 { margin: 2.4em 0 0.8em; border: 0; padding: 0; color: var(--ink); font: 500 27px/1.25 "EB Garamond Variable", Georgia, serif; letter-spacing: 0; text-transform: none; }
+.prose h3 { margin: 1.8em 0 0.6em; font-size: 22px; }
+.prose ul, .prose ol { padding-left: 1.3em; }
+.prose li + li { margin-top: 0.35em; }
+.prose blockquote { padding-left: 16px; border-left: 2px solid var(--rule); color: var(--muted); }
+.prose pre { overflow-x: auto; padding: 16px 18px; border-radius: 4px; background: var(--tint); font: 13.5px/1.6 var(--mono); }
+.prose code { font-family: var(--mono); }
+.prose :not(pre) > code { padding: 1px 4px; border-radius: 3px; background: var(--tint); font-size: 0.78em; }
+.katex { font-size: 1.05em; }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+.katex-display > .katex { font-size: 1em; }
+.prose .katex-display { font-size: 0.92em; }
+
+.hljs-keyword, .hljs-built_in, .hljs-literal { color: var(--blue); }
+.hljs-string { color: #276b3d; }
+.hljs-comment { color: var(--muted); font-style: italic; }
+.hljs-number { color: #8a3b12; }
+.hljs-title { font-weight: 600; }
+
+.not-found { padding-top: 30vh; text-align: center; }
+
+@media (max-width: 560px) {
+  body { font-size: 18px; }
+  .hero { padding-top: 32px; }
+  h1 { font-size: 36px; }
+  .list li { grid-template-columns: 1fr; gap: 2px; }
+  .prose { font-size: 19px; }
+  .controls output { width: 100%; margin-left: 0; }
+}
