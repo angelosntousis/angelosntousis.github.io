@@ -14,11 +14,12 @@
     <meta property="og:url" content="https://angelosntousis.github.io/blog/apache-spark-from-first-principles/" />
     <meta property="og:image" content="https://angelosntousis.github.io/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <script type="module" crossorigin src="/assets/index-BsbzHL5N.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-Ce6r6cY3.css">
+    <script>(function(){var t;try{t=localStorage.getItem("theme")}catch(e){}document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")})()</script>
+    <script type="module" crossorigin src="/assets/index-a1g3y76y.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-BPB8e2hn.css">
   </head>
   <body>
-    <a class="back" href="/">← Angelos Ntousis</a><main><article><header class="article-header"><time dateTime="2026-07-18">18 Jul 2026</time><h1>Apache Spark from First Principles</h1><p>Ten fundamental ideas for understanding distributed computation with Spark and PySpark.</p></header><div class="prose"><p>Apache Spark is a distributed computation engine for processing datasets that are too large, too expensive, or too slow to handle efficiently on a single machine.</p>
+    <div class="wrap"><header class="top"><a class="home-link" href="/">Angelos Ntousis</a><nav aria-label="Main"><a href="/research/">Research</a><a href="/writing/">Writing</a><button class="theme-toggle" type="button" aria-label="Switch colour theme" title="Switch colour theme"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"></path></svg></button></nav></header><main><article class="column"><div class="page-heading"><p class="entry-meta"><time dateTime="2026-07-18">18 July 2026</time></p><h1>Apache Spark from First Principles</h1><p>Ten fundamental ideas for understanding distributed computation with Spark and PySpark.</p></div><div class="prose"><p>Apache Spark is a distributed computation engine for processing datasets that are too large, too expensive, or too slow to handle efficiently on a single machine.</p>
 <p>PySpark is the Python interface to Spark. The Python program describes a computation, but the actual execution is coordinated by Spark across a cluster of machines.</p>
 <p>The central idea is not merely to divide a dataset into smaller pieces. Spark must also schedule computation, move data between machines, recover from failures, optimize execution plans, and control memory usage.</p>
 <p>A useful mental model is</p>
@@ -357,6 +358,6 @@ What does the physical plan contain?
 Will an intermediate result be recomputed?
 Is data being moved unnecessarily to the driver?
 </code></pre>
-<p>PySpark provides a Python interface, but Spark itself remains a distributed execution and query-optimization engine. Efficient Spark programs minimize unnecessary data movement, expose useful structure to the optimizer, keep computation distributed, and treat partitioning as part of the algorithm rather than as an implementation detail.</p></div></article></main><footer><nav aria-label="Contact"><a href="mailto:angelos.ntousis@student.uva.nl">email</a><a href="https://scholar.google.com/citations?user=krsoRTMAAAAJ">scholar</a><a href="https://github.com/angelosntousis">github</a><a href="https://www.linkedin.com/in/angelosntousis/">linkedin</a><a href="https://x.com/angelosntousis">x</a></nav></footer>
+<p>PySpark provides a Python interface, but Spark itself remains a distributed execution and query-optimization engine. Efficient Spark programs minimize unnecessary data movement, expose useful structure to the optimizer, keep computation distributed, and treat partitioning as part of the algorithm rather than as an implementation detail.</p></div></article></main><footer>© 2026 Angelos Ntousis</footer></div>
   </body>
 </html>

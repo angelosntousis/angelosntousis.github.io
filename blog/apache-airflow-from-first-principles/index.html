@@ -14,11 +14,12 @@
     <meta property="og:url" content="https://angelosntousis.github.io/blog/apache-airflow-from-first-principles/" />
     <meta property="og:image" content="https://angelosntousis.github.io/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <script type="module" crossorigin src="/assets/index-BsbzHL5N.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-Ce6r6cY3.css">
+    <script>(function(){var t;try{t=localStorage.getItem("theme")}catch(e){}document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")})()</script>
+    <script type="module" crossorigin src="/assets/index-a1g3y76y.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-BPB8e2hn.css">
   </head>
   <body>
-    <a class="back" href="/">← Angelos Ntousis</a><main><article><header class="article-header"><time dateTime="2026-07-18">18 Jul 2026</time><h1>Apache Airflow from First Principles</h1><p>A technical introduction to workflow orchestration, DAGs, scheduling, reliability, and Spark integration.</p></header><div class="prose"><p>Modern data and machine-learning systems are composed of many separate computations. A pipeline may ingest data, validate schemas, create features, train a model, evaluate it, publish artifacts, and notify downstream services.</p>
+    <div class="wrap"><header class="top"><a class="home-link" href="/">Angelos Ntousis</a><nav aria-label="Main"><a href="/research/">Research</a><a href="/writing/">Writing</a><button class="theme-toggle" type="button" aria-label="Switch colour theme" title="Switch colour theme"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"></path></svg></button></nav></header><main><article class="column"><div class="page-heading"><p class="entry-meta"><time dateTime="2026-07-18">18 July 2026</time></p><h1>Apache Airflow from First Principles</h1><p>A technical introduction to workflow orchestration, DAGs, scheduling, reliability, and Spark integration.</p></div><div class="prose"><p>Modern data and machine-learning systems are composed of many separate computations. A pipeline may ingest data, validate schemas, create features, train a model, evaluate it, publish artifacts, and notify downstream services.</p>
 <p>Running these steps with independent cron jobs quickly becomes difficult. Cron can start a process at a particular time, but it does not naturally represent dependencies, retries, task state, historical runs, parallelism, or conditional execution.</p>
 <p>Apache Airflow is a workflow orchestrator. It does not normally process large datasets itself. Instead, it coordinates work performed by systems such as Python, SQL databases, Spark, Kubernetes, cloud services, and external APIs.</p>
 <h2>1. Workflows as directed acyclic graphs</h2>
@@ -374,6 +375,6 @@ build_features = SparkSubmitOperator(
 weekly_model_training()
 </code></pre>
 <p>The main engineering principle is separation of concerns. Airflow should describe dependencies, execution conditions, schedules, retries, and operational policy. The underlying systems should perform data processing, model training, storage, and serving.</p>
-<p>A reliable Airflow pipeline is therefore not merely a collection of Python functions. It is a reproducible dependency graph whose tasks are idempotent, independently retryable, observable, bounded in resource usage, and defined around explicit data intervals.</p></div></article></main><footer><nav aria-label="Contact"><a href="mailto:angelos.ntousis@student.uva.nl">email</a><a href="https://scholar.google.com/citations?user=krsoRTMAAAAJ">scholar</a><a href="https://github.com/angelosntousis">github</a><a href="https://www.linkedin.com/in/angelosntousis/">linkedin</a><a href="https://x.com/angelosntousis">x</a></nav></footer>
+<p>A reliable Airflow pipeline is therefore not merely a collection of Python functions. It is a reproducible dependency graph whose tasks are idempotent, independently retryable, observable, bounded in resource usage, and defined around explicit data intervals.</p></div></article></main><footer>© 2026 Angelos Ntousis</footer></div>
   </body>
 </html>
