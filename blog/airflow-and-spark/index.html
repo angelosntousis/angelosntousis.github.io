@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Airflow and Spark, Explained Together · Angelos Ntousis</title>
+    <meta name="description" content="One tool decides what runs and when. The other does the heavy lifting. A short, animated tour of both." />
+    <link rel="canonical" href="https://angelosntousis.github.io/blog/airflow-and-spark/" />
+    <link rel="alternate" type="application/rss+xml" title="Angelos Ntousis" href="/rss.xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Airflow and Spark, Explained Together · Angelos Ntousis" />
+    <meta property="og:description" content="One tool decides what runs and when. The other does the heavy lifting. A short, animated tour of both." />
+    <meta property="og:url" content="https://angelosntousis.github.io/blog/airflow-and-spark/" />
+    <meta property="og:image" content="https://angelosntousis.github.io/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>(function(){var t;try{t=localStorage.getItem("theme")}catch(e){}document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")})()</script>
+    <script type="module" crossorigin src="/assets/index-DbAHgaHw.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CkAADhWR.css">
+  </head>
+  <body>
+    <div class="wrap"><header class="top"><a class="home-link" href="/">Angelos Ntousis</a><nav aria-label="Main"><a href="/research/">Research</a><a href="/writing/">Writing</a><button class="theme-toggle" type="button" aria-label="Switch colour theme" title="Switch colour theme"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"></path></svg></button></nav></header><main><article class="column"><div class="page-heading"><p class="entry-meta"><time dateTime="2026-07-18">18 July 2026</time></p><h1>Airflow and Spark, Explained Together</h1><p>One tool decides what runs and when. The other does the heavy lifting. A short, animated tour of both.</p></div><div class="prose"><p>Imagine that every morning you need to collect yesterday&#x27;s orders, build features from them, train a model, and publish it.</p>
+<p>That raises two different questions. <em>What should run, in what order, and what happens when something fails?</em> And <em>how do you process data that is too big for one machine?</em> Apache Airflow answers the first. Apache Spark answers the second.</p><figure class="figure" data-figure="roles"><canvas role="img" aria-label="Airflow starts a job, the Spark driver hands tasks to executors, and success is reported back"></canvas><figcaption>Airflow says when. The driver says how. The executors do the work.</figcaption></figure><h2>Airflow: the conductor</h2>
+<p>Airflow does not crunch your data. It coordinates the systems that do. You describe a workflow as a <strong>DAG</strong>, a directed acyclic graph: tasks are the nodes, dependencies are the arrows, and no arrow ever leads back in a circle.</p>
+<p>The graph is ordinary Python:</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">import</span> pendulum
+<span class="hljs-keyword">from</span> airflow.providers.apache.spark.operators.spark_submit <span class="hljs-keyword">import</span> SparkSubmitOperator
+<span class="hljs-keyword">from</span> airflow.sdk <span class="hljs-keyword">import</span> dag, task
+
+
+<span class="hljs-meta">@dag(<span class="hljs-params">schedule=<span class="hljs-string">&quot;@daily&quot;</span>, start_date=pendulum.datetime(<span class="hljs-params"><span class="hljs-number">2026</span>, <span class="hljs-number">1</span>, <span class="hljs-number">1</span></span>), catchup=<span class="hljs-literal">False</span>,
+     default_args={<span class="hljs-string">&quot;retries&quot;</span>: <span class="hljs-number">2</span>}</span>)</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">daily_sales</span>():
+    features = SparkSubmitOperator(
+        task_id=<span class="hljs-string">&quot;features&quot;</span>,
+        application=<span class="hljs-string">&quot;features.py&quot;</span>,
+        application_args=[<span class="hljs-string">&quot;--day&quot;</span>, <span class="hljs-string">&quot;{{ ds }}&quot;</span>],  <span class="hljs-comment"># the run&#x27;s date</span>
+    )
+
+<span class="hljs-meta">    @task</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">train</span>(): ...
+
+<span class="hljs-meta">    @task</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">publish</span>(): ...
+
+    features &gt;&gt; train() &gt;&gt; publish()
+
+
+daily_sales()
+</code></pre>
+<p>A scheduler watches the graph. As soon as everything a task depends on has succeeded, it hands the task to a worker. Independent tasks run side by side.</p><figure class="figure" data-figure="dag"><canvas role="img" aria-label="A pipeline graph whose tasks run once the tasks before them have succeeded"></canvas><div class="controls"><button type="button" data-mode="ok" aria-pressed="true">All goes well</button><button type="button" data-mode="fail" aria-pressed="false">One task fails</button></div><figcaption>A task starts only when everything pointing into it has succeeded. A failed task is retried on its own; finished work is not repeated.</figcaption></figure><p>Three habits make pipelines reliable:</p>
+<ul>
+<li><strong>Make tasks safe to repeat.</strong> Running a task twice should leave the same result as running it once, <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo><mo>=</mo><mi>f</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">f(f(x))=f(x)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em"></span><span class="mord mathnormal" style="margin-right:0.1076em">f</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.1076em">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">))</span><span class="mspace" style="margin-right:0.2778em"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em"></span><span class="mord mathnormal" style="margin-right:0.1076em">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span>. Overwrite the day&#x27;s partition instead of appending to it.</li>
+<li><strong>Retry bad luck, not bugs.</strong> A network hiccup deserves a retry. Broken SQL should fail loudly.</li>
+<li><strong>Pass references, not data.</strong> Tasks can exchange small values such as a file path. The dataset itself stays in storage.</li>
+</ul>
+<h2>Spark: the muscle</h2>
+<p>A Spark application has one <strong>driver</strong>, which plans the work, and many <strong>executors</strong>, which do it. The data is cut into <strong>partitions</strong>, and one task works on one partition.</p>
+<p>Spark is also lazy:</p>
+<pre><code class="hljs language-python">totals = (
+    spark.read.parquet(<span class="hljs-string">&quot;/data/orders&quot;</span>)
+    .<span class="hljs-built_in">filter</span>(F.col(<span class="hljs-string">&quot;status&quot;</span>) == <span class="hljs-string">&quot;completed&quot;</span>)
+    .groupBy(<span class="hljs-string">&quot;customer_id&quot;</span>)
+    .agg(F.<span class="hljs-built_in">sum</span>(<span class="hljs-string">&quot;amount&quot;</span>).alias(<span class="hljs-string">&quot;total&quot;</span>))
+)  <span class="hljs-comment"># nothing has run yet</span>
+
+totals.write.mode(<span class="hljs-string">&quot;overwrite&quot;</span>).parquet(<span class="hljs-string">&quot;/data/totals&quot;</span>)  <span class="hljs-comment"># now it runs</span>
+</code></pre>
+<p>The first statement only builds a plan. The <strong>write</strong> is an action, so it starts the job. Because Spark sees the whole plan before running it, it can skip columns you never use and filter rows as early as possible.</p>
+<p>Some steps are cheap: filtering happens inside each partition, with no communication. Others, such as grouping or joining, need all rows with the same key in the same place. Moving them there is a <strong>shuffle</strong>, and it is usually the expensive part.</p><figure class="figure" data-figure="shuffle"><canvas role="img" aria-label="Rows are filtered inside their partitions, then moved so that each customer&#x27;s rows are together"></canvas><figcaption>Filtering stays inside a partition. Grouping by customer forces rows to move.</figcaption></figure><p>(For sums and counts, Spark first adds up what it can inside each partition, so less has to travel.)</p>
+<h2>When one task holds everyone back</h2>
+<p>A stage ends only when its slowest task ends:</p>
+<span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>T</mi><mtext>stage</mtext></msub><mo>≈</mo><munder><mrow><mi>max</mi><mo>⁡</mo></mrow><mi>i</mi></munder><msub><mi>T</mi><mi>i</mi></msub><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">T_{\text{stage}}\approx\max_i T_i.</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em"><span class="pstrut" style="height:2.7em"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">stage</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em"></span></span><span class="base"><span class="strut" style="height:1.411em;vertical-align:-0.7277em"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.4306em"><span style="top:-2.3723em;margin-left:0em"><span class="pstrut" style="height:3em"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span><span style="top:-3em"><span class="pstrut" style="height:3em"></span><span><span class="mop">max</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7277em"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em"><span class="pstrut" style="height:2.7em"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em"><span></span></span></span></span></span></span><span class="mord">.</span></span></span></span></span>
+<p>Suppose you join orders with customers and one customer owns most of the orders. All those rows land in one task, and the other executors sit waiting. This is <strong>data skew</strong>.</p><figure class="figure" data-figure="skew"><canvas role="img" aria-label="Six tasks running side by side, with one far slower than the rest until its key is split"></canvas><div class="controls"><button type="button" data-mode="skewed" aria-pressed="true">One hot key</button><button type="button" data-mode="salted" aria-pressed="false">Split the key</button></div><figcaption>About the same total work both times. Only the balance changes. The timings are illustrative.</figcaption></figure><p>Spark&#x27;s adaptive query execution can split skewed partitions on its own. If the other table is small, send a copy of it to every executor (a <em>broadcast join</em>) and skip the shuffle. Otherwise you can <em>salt</em> the hot key, splitting it into several smaller ones by hand.</p>
+<h2>Before you ship</h2>
+<ul>
+<li>Can I safely rerun yesterday?</li>
+<li>Where does the data move? Check <code>df.explain()</code> and look for <code>Exchange</code>.</li>
+<li>Is one task much slower than the rest?</li>
+<li>Am I pulling too much to the driver with <code>collect()</code>?</li>
+<li>Is large data passing through Airflow? It shouldn&#x27;t.</li>
+</ul>
+<p>In short: let Airflow decide, let Spark compute, and keep each in its lane.</p></div></article></main><footer>© 2026 Angelos Ntousis</footer></div>
+  </body>
+</html>
