@@ -2,8 +2,8 @@ export const site = {
   url: "https://angelosntousis.github.io",
   name: "Angelos Ntousis",
   greekName: "Άγγελος Ντούσης",
-  tagline: "Sampling & Optimization",
-  description: "MSc student in Artificial Intelligence at the University of Amsterdam, working on sampling, optimization and probability.",
+  tagline: "Mathematics & AI",
+  description: "MSc student in Artificial Intelligence at the University of Amsterdam, with a background in mathematics.",
   email: "angelos.ntousis@student.uva.nl",
 };
 
@@ -17,9 +17,9 @@ export const links = [
 
 // The home page bio, in Markdown.
 export const bio = `
-I’m doing my master’s in Artificial Intelligence at the University of Amsterdam, after a BSc in Mathematics at the National and Kapodistrian University of Athens. I’m interested in the part of machine learning where there are theorems: sampling, optimization and probability.
+I’m doing my master’s in Artificial Intelligence at the University of Amsterdam, after a BSc in Mathematics at the National and Kapodistrian University of Athens. Above all, I’m trying to stay hungry and stay curious.
 
-As a research intern at the Archimedes Research Unit, I worked on sampling and optimization beyond global smoothness, which led to [a paper on tamed Langevin schemes](/research/) with Iosif Lytras. Before that I did satellite image segmentation at Demokritos, supervised by Basileios G. Gatos, and I spent summer 2026 on ML infrastructure at Optasia.
+As a research intern at the Archimedes Research Unit, I worked on sampling and optimization beyond global smoothness, which led to [a paper on tamed Langevin schemes](/research/) with Iosif Lytras. Before that I did satellite image segmentation at Demokritos, supervised by Basileios G. Gatos. More recently, I spent the summer of 2026 building machine learning infrastructure at a fintech company.
 `;
 
 export const researchIntro =
