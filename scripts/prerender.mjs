@@ -1,6 +1,6 @@
 // Writes one static HTML file per page, plus 404.html, sitemap.xml and rss.xml.
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { paths, render, rss, sitemap } from "../.ssr/site.js";
+import { paths, redirects, render, rss, sitemap } from "../.ssr/site.js";
 
 const template = await readFile("dist/index.html", "utf8");
 const page = (path) => {
@@ -8,7 +8,7 @@ const page = (path) => {
   return template.replace("<!--head-->", () => head).replace("<!--body-->", () => body);
 };
 
-for (const path of paths) {
+for (const path of [...paths, ...redirects]) {
   await mkdir(`dist${path}`, { recursive: true });
   await writeFile(`dist${path}index.html`, page(path));
 }

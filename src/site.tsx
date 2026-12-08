@@ -159,11 +159,24 @@ const page = (path: string, headHtml: string, children: ReactNode, status = 200)
   body: renderToStaticMarkup(<Layout path={path}>{children}</Layout>),
 });
 
+// Articles that were merged; their old addresses forward to the new one.
+const moved: Record<string, string> = {
+  "/blog/apache-airflow-from-first-principles/": "/blog/airflow-and-spark/",
+  "/blog/apache-spark-from-first-principles/": "/blog/airflow-and-spark/",
+};
+export const redirects = Object.keys(moved);
+
 export const render = (url: string) => {
   const path = url.replace(/index\.html$/, "").replace(/\/?$/, "/");
   if (path === "/") return page(path, `${head(site.name, site.description, path)}\n    ${legacyRedirect}`, <Home />);
   if (path === "/research/") return page(path, head(`Research · ${site.name}`, researchIntro, path), <Research />);
   if (path === "/writing/") return page(path, head(`Writing · ${site.name}`, `Writing by ${site.name}.`, path), <Writing />);
+
+  const target = moved[path];
+  if (target) {
+    const forward = `<title>Moved · ${site.name}</title>\n    <meta http-equiv="refresh" content="0; url=${target}" />\n    <link rel="canonical" href="${site.url}${target}" />\n    ${themeScript}`;
+    return page(path, forward, <div className="column"><p>This article has <a href={target}>moved</a>.</p></div>);
+  }
 
   const post = posts.find((item) => path === `/blog/${item.slug}/`);
   if (post) return page(path, head(`${post.title} · ${site.name}`, post.summary, path, "article"), <Article post={post} />);

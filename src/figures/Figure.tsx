@@ -1,12 +1,40 @@
 import type { ReactNode } from "react";
 
-type Content = { label: string; controls: ReactNode; caption: string };
+type Content = { label: string; controls?: ReactNode; caption: string };
 
-const choice = (name: "data-start" | "data-scheme", value: string, label: string, pressed = false) => (
+const choice = (name: "data-start" | "data-scheme" | "data-mode", value: string, label: string, pressed = false) => (
   <button type="button" {...{ [name]: value }} aria-pressed={pressed}>{label}</button>
 );
 
 const content: Record<string, Content> = {
+  roles: {
+    label: "Airflow starts a job, the Spark driver hands tasks to executors, and success is reported back",
+    caption: "Airflow says when. The driver says how. The executors do the work.",
+  },
+  dag: {
+    label: "A pipeline graph whose tasks run once the tasks before them have succeeded",
+    controls: (
+      <>
+        {choice("data-mode", "ok", "All goes well", true)}
+        {choice("data-mode", "fail", "One task fails")}
+      </>
+    ),
+    caption: "A task starts only when everything pointing into it has succeeded. A failed task is retried on its own; finished work is not repeated.",
+  },
+  shuffle: {
+    label: "Rows are filtered inside their partitions, then moved so that each customer's rows are together",
+    caption: "Filtering stays inside a partition. Grouping by customer forces rows to move.",
+  },
+  skew: {
+    label: "Six tasks running side by side, with one far slower than the rest until its key is split",
+    controls: (
+      <>
+        {choice("data-mode", "skewed", "One hot key", true)}
+        {choice("data-mode", "salted", "Split the key")}
+      </>
+    ),
+    caption: "About the same total work both times. Only the balance changes. The timings are illustrative.",
+  },
   escape: {
     label: "Plain Euler and adTULA walking on a double-well potential from the same start with the same noise",
     controls: (
@@ -54,7 +82,7 @@ export const Figure = ({ name }: { name: string }) => {
   return (
     <figure className="figure" data-figure={name}>
       <canvas role="img" aria-label={figure.label} />
-      <div className="controls">{figure.controls}</div>
+      {figure.controls && <div className="controls">{figure.controls}</div>}
       <figcaption>{figure.caption}</figcaption>
     </figure>
   );
