@@ -5,6 +5,9 @@ import "./styles.css";
 
 const root = document.documentElement;
 
+const figures = document.querySelectorAll<HTMLElement>("[data-figure]");
+if (figures.length) import("./figures").then(({ mount }) => figures.forEach(mount));
+
 document.querySelector(".theme-toggle")?.addEventListener("click", () => {
   root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
   try {

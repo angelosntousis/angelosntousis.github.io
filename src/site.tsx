@@ -6,6 +6,7 @@ import rehypeKatex from "rehype-katex";
 import rehypeHighlight from "rehype-highlight";
 import { bio, links, papers, researchIntro, site } from "./content/site";
 import { posts, type Post } from "./content/posts";
+import { Figure } from "./figures/Figure";
 
 const formatDate = (date: string) =>
   new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(date));
@@ -105,9 +106,16 @@ const Article = ({ post }: { post: Post }) => (
       <p>{post.summary}</p>
     </div>
     <div className="prose">
-      <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex, rehypeHighlight]}>
-        {post.content}
-      </ReactMarkdown>
+      {/* A line reading ::figure name:: places an animation; odd parts are those names. */}
+      {post.content.split(/^::figure (\w+)::$/m).map((part, i) =>
+        i % 2 ? (
+          <Figure key={i} name={part} />
+        ) : (
+          <ReactMarkdown key={i} remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex, rehypeHighlight]}>
+            {part}
+          </ReactMarkdown>
+        ),
+      )}
     </div>
   </article>
 );
