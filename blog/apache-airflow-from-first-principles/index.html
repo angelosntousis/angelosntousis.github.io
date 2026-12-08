@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Apache Airflow from First Principles · Angelos Ntousis</title>
+    <meta name="description" content="A technical introduction to workflow orchestration, DAGs, scheduling, reliability, and Spark integration." />
+    <link rel="canonical" href="https://angelosntousis.github.io/blog/apache-airflow-from-first-principles/" />
+    <link rel="alternate" type="application/rss+xml" title="Angelos Ntousis" href="/rss.xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Apache Airflow from First Principles · Angelos Ntousis" />
+    <meta property="og:description" content="A technical introduction to workflow orchestration, DAGs, scheduling, reliability, and Spark integration." />
+    <meta property="og:url" content="https://angelosntousis.github.io/blog/apache-airflow-from-first-principles/" />
+    <meta property="og:image" content="https://angelosntousis.github.io/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="module" crossorigin src="/assets/index-BsbzHL5N.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-Ce6r6cY3.css">
+  </head>
+  <body>
+    <a class="back" href="/">← Angelos Ntousis</a><main><article><header class="article-header"><time dateTime="2026-07-18">18 Jul 2026</time><h1>Apache Airflow from First Principles</h1><p>A technical introduction to workflow orchestration, DAGs, scheduling, reliability, and Spark integration.</p></header><div class="prose"><p>Modern data and machine-learning systems are composed of many separate computations. A pipeline may ingest data, validate schemas, create features, train a model, evaluate it, publish artifacts, and notify downstream services.</p>
+<p>Running these steps with independent cron jobs quickly becomes difficult. Cron can start a process at a particular time, but it does not naturally represent dependencies, retries, task state, historical runs, parallelism, or conditional execution.</p>
+<p>Apache Airflow is a workflow orchestrator. It does not normally process large datasets itself. Instead, it coordinates work performed by systems such as Python, SQL databases, Spark, Kubernetes, cloud services, and external APIs.</p>
+<h2>1. Workflows as directed acyclic graphs</h2>
+<p>Airflow represents each workflow as a Directed Acyclic Graph, or DAG:</p>
+<span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>G</mi><mo>=</mo><mo stretchy="false">(</mo><mi>V</mi><mo separator="true">,</mo><mi>E</mi><mo stretchy="false">)</mo><mo separator="true">,</mo></mrow><annotation encoding="application/x-tex">G=(V,E),</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em"></span><span class="mord mathnormal">G</span><span class="mspace" style="margin-right:0.2778em"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em"></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.2222em">V</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em"></span><span class="mord mathnormal" style="margin-right:0.0576em">E</span><span class="mclose">)</span><span class="mpunct">,</span></span></span></span></span>
+<p>where <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">V</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em"></span><span class="mord mathnormal" style="margin-right:0.2222em">V</span></span></span></span> is the set of tasks and <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em"></span><span class="mord mathnormal" style="margin-right:0.0576em">E</span></span></span></span> is the set of directed dependencies between them.</p>
+<p>An edge <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>→</mo><mi>v</mi></mrow><annotation encoding="application/x-tex">u\rightarrow v</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em"></span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2778em"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em"></span></span><span class="base"><span class="strut" style="height:0.4306em"></span><span class="mord mathnormal" style="margin-right:0.0359em">v</span></span></span></span> means that task <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi></mrow><annotation encoding="application/x-tex">v</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em"></span><span class="mord mathnormal" style="margin-right:0.0359em">v</span></span></span></span> depends on task <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi></mrow><annotation encoding="application/x-tex">u</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em"></span><span class="mord mathnormal">u</span></span></span></span>. Acyclicity prevents circular dependencies and ensures that the graph has a valid topological ordering.</p>
+<p>Consider the dependency graph</p>
+<span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>extract</mtext><mo>→</mo><mtext>transform</mtext><mo>→</mo><mtext>load</mtext><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\text{extract}\rightarrow\text{transform}\rightarrow\text{load}.</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6151em"></span><span class="mord text"><span class="mord">extract</span></span><span class="mspace" style="margin-right:0.2778em"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em"></span></span><span class="base"><span class="strut" style="height:0.6944em"></span><span class="mord text"><span class="mord">transform</span></span><span class="mspace" style="margin-right:0.2778em"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em"></span></span><span class="base"><span class="strut" style="height:0.6944em"></span><span class="mord text"><span class="mord">load</span></span><span class="mord">.</span></span></span></span></span>
+<p>In Airflow 3, the TaskFlow API can express this pipeline directly in Python:</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">from</span> datetime <span class="hljs-keyword">import</span> timedelta
+
+<span class="hljs-keyword">import</span> pendulum
+<span class="hljs-keyword">from</span> airflow.sdk <span class="hljs-keyword">import</span> dag, task
+
+
+<span class="hljs-meta">@dag(<span class="hljs-params">
+    dag_id=<span class="hljs-string">&#x27;daily_sales_pipeline&#x27;</span>,
+    schedule=<span class="hljs-string">&#x27;0 6 * * *&#x27;</span>,
+    start_date=pendulum.datetime(<span class="hljs-params"><span class="hljs-number">2026</span>, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>, tz=<span class="hljs-string">&#x27;UTC&#x27;</span></span>),
+    catchup=<span class="hljs-literal">False</span>,
+    default_args={
+        <span class="hljs-string">&#x27;retries&#x27;</span>: <span class="hljs-number">3</span>,
+        <span class="hljs-string">&#x27;retry_delay&#x27;</span>: timedelta(<span class="hljs-params">minutes=<span class="hljs-number">5</span></span>),
+    },
+    tags=[<span class="hljs-string">&#x27;sales&#x27;</span>, <span class="hljs-string">&#x27;production&#x27;</span>],
+</span>)</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">daily_sales_pipeline</span>():
+
+<span class="hljs-meta">    @task</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">extract</span>() -&gt; <span class="hljs-built_in">list</span>[<span class="hljs-built_in">dict</span>]:
+        <span class="hljs-keyword">return</span> [
+            {<span class="hljs-string">&#x27;order_id&#x27;</span>: <span class="hljs-number">1</span>, <span class="hljs-string">&#x27;amount&#x27;</span>: <span class="hljs-number">20.0</span>},
+            {<span class="hljs-string">&#x27;order_id&#x27;</span>: <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;amount&#x27;</span>: <span class="hljs-number">35.0</span>},
+        ]
+
+<span class="hljs-meta">    @task</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">transform</span>(<span class="hljs-params">rows: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">dict</span>]</span>) -&gt; <span class="hljs-built_in">list</span>[<span class="hljs-built_in">dict</span>]:
+        <span class="hljs-keyword">return</span> [
+            {**row, <span class="hljs-string">&#x27;amount_with_tax&#x27;</span>: row[<span class="hljs-string">&#x27;amount&#x27;</span>] * <span class="hljs-number">1.24</span>}
+            <span class="hljs-keyword">for</span> row <span class="hljs-keyword">in</span> rows
+        ]
+
+<span class="hljs-meta">    @task</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">load</span>(<span class="hljs-params">rows: <span class="hljs-built_in">list</span>[<span class="hljs-built_in">dict</span>]</span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-built_in">print</span>(<span class="hljs-string">f&#x27;Loading <span class="hljs-subst">{<span class="hljs-built_in">len</span>(rows)}</span> rows&#x27;</span>)
+
+    raw_rows = extract()
+    clean_rows = transform(raw_rows)
+    load(clean_rows)
+
+
+daily_sales_pipeline()
+</code></pre>
+<p>Calling one task with the output of another creates both a data dependency and an execution dependency. Airflow stores and evaluates the resulting DAG rather than executing the functions when the DAG file is parsed.</p>
+<h2>2. Scheduler, executor, workers, and metadata database</h2>
+<p>The scheduler continuously examines DAG runs and task instances. When a task&#x27;s dependencies and execution conditions are satisfied, the scheduler makes that task eligible for execution.</p>
+<p>The executor determines how eligible tasks are launched. Depending on the deployment, tasks may execute in local processes, distributed workers, Kubernetes pods, or other configured environments.</p>
+<p>Workers perform the actual task computation. The metadata database records DAG runs, task states, retries, scheduling information, connections, variables, and other orchestration metadata.</p>
+<p>The conceptual flow is</p>
+<span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>DAG definition</mtext><mo>→</mo><mtext>Scheduler</mtext><mo>→</mo><mtext>Executor</mtext><mo>→</mo><mtext>Worker</mtext><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\text{DAG definition}\rightarrow\text{Scheduler}\rightarrow\text{Executor}\rightarrow\text{Worker}.</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em"></span><span class="mord text"><span class="mord">DAG definition</span></span><span class="mspace" style="margin-right:0.2778em"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em"></span></span><span class="base"><span class="strut" style="height:0.6944em"></span><span class="mord text"><span class="mord">Scheduler</span></span><span class="mspace" style="margin-right:0.2778em"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em"></span></span><span class="base"><span class="strut" style="height:0.6833em"></span><span class="mord text"><span class="mord">Executor</span></span><span class="mspace" style="margin-right:0.2778em"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em"></span></span><span class="base"><span class="strut" style="height:0.6944em"></span><span class="mord text"><span class="mord">Worker</span></span><span class="mord">.</span></span></span></span></span>
+<p>Airflow therefore separates orchestration from computation. The scheduler decides what may run; the execution layer decides where it runs; the worker performs the work.</p>
+<h2>3. Tasks, operators, and sensors</h2>
+<p>A task is the smallest independently scheduled unit of work in a DAG. It should have a clear input, a clear output, and an observable success or failure state.</p>
+<p>Operators are reusable task templates. Common examples include Python tasks, shell commands, SQL statements, HTTP requests, Kubernetes pods, and Spark submissions.</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">from</span> airflow.providers.standard.operators.bash <span class="hljs-keyword">import</span> BashOperator
+
+check_filesystem = BashOperator(
+    task_id=<span class="hljs-string">&#x27;check_filesystem&#x27;</span>,
+    bash_command=<span class="hljs-string">&#x27;df -h&#x27;</span>,
+)
+</code></pre>
+<p>A sensor is a specialized task that waits for an external condition. For example, a sensor may wait for a file, a database record, an object-store key, or the completion of an external workflow.</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">from</span> airflow.providers.standard.sensors.filesystem <span class="hljs-keyword">import</span> FileSensor
+
+wait_for_input = FileSensor(
+    task_id=<span class="hljs-string">&#x27;wait_for_input&#x27;</span>,
+    filepath=<span class="hljs-string">&#x27;/data/incoming/orders.csv&#x27;</span>,
+    poke_interval=<span class="hljs-number">60</span>,
+    timeout=<span class="hljs-number">3600</span>,
+    mode=<span class="hljs-string">&#x27;reschedule&#x27;</span>,
+)
+</code></pre>
+<p>Long-running waits should avoid occupying a worker unnecessarily. Rescheduling sensors or deferrable operators allow the task to release execution resources while waiting for an external event.</p>
+<h2>4. Idempotency and fault tolerance</h2>
+<p>A task is idempotent when repeating it produces the same intended final state as running it once:</p>
+<span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>f</mi><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo><mo>=</mo><mi>f</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">f(f(x))=f(x).</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em"></span><span class="mord mathnormal" style="margin-right:0.1076em">f</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.1076em">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">))</span><span class="mspace" style="margin-right:0.2778em"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em"></span><span class="mord mathnormal" style="margin-right:0.1076em">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mord">.</span></span></span></span></span>
+<p>Idempotency matters because retries, manual reruns, catchup, and backfills are normal parts of workflow orchestration. A task that blindly inserts the same rows on every retry can corrupt data.</p>
+<p>A non-idempotent database write might look like this:</p>
+<pre><code class="hljs language-python">cursor.execute(
+    <span class="hljs-string">&#x27;INSERT INTO daily_metrics (date, value) VALUES (%s, %s)&#x27;</span>,
+    (run_date, value),
+)
+</code></pre>
+<p>A safer implementation uses an upsert or replaces a known partition:</p>
+<pre><code class="hljs language-python">cursor.execute(
+    <span class="hljs-string">&#x27;&#x27;&#x27;
+    INSERT INTO daily_metrics (date, value)
+    VALUES (%s, %s)
+    ON CONFLICT (date)
+    DO UPDATE SET value = EXCLUDED.value
+    &#x27;&#x27;&#x27;</span>,
+    (run_date, value),
+)
+</code></pre>
+<p>Another common pattern is to write output into a temporary location and publish it atomically only after validation succeeds.</p>
+<p>Tasks should also avoid depending on mutable local worker state. A retry may run on another machine, so durable intermediate results belong in databases, object stores, data lakes, or other shared systems.</p>
+<h2>5. Retries, timeouts, and failure handling</h2>
+<p>Airflow can retry transient failures such as temporary network errors or unavailable external services.</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">from</span> datetime <span class="hljs-keyword">import</span> timedelta
+<span class="hljs-keyword">from</span> airflow.sdk <span class="hljs-keyword">import</span> task
+
+
+<span class="hljs-meta">@task(<span class="hljs-params">
+    retries=<span class="hljs-number">4</span>,
+    retry_delay=timedelta(<span class="hljs-params">minutes=<span class="hljs-number">2</span></span>),
+    retry_exponential_backoff=<span class="hljs-literal">True</span>,
+    execution_timeout=timedelta(<span class="hljs-params">minutes=<span class="hljs-number">20</span></span>),
+</span>)</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">call_external_service</span>() -&gt; <span class="hljs-built_in">dict</span>:
+    <span class="hljs-keyword">return</span> request_data()
+</code></pre>
+<p>Retries should not be used to hide deterministic failures. Invalid SQL, malformed input, missing credentials, and broken application logic should usually fail clearly rather than repeat indefinitely.</p>
+<p>Execution timeouts restrict the duration of an individual attempt. Sensor timeouts restrict the total period during which a sensor may wait.</p>
+<h2>6. Scheduling, cron, logical dates, and data intervals</h2>
+<p>A schedule determines when Airflow creates DAG runs. A five-field cron expression has the form</p>
+<pre><code class="hljs language-text">minute hour day-of-month month day-of-week
+</code></pre>
+<p>For example,</p>
+<pre><code class="hljs language-cron">0 6 * * *
+</code></pre>
+<p>creates a daily schedule associated with 06:00.</p>
+<p>Other examples include:</p>
+<pre><code class="hljs language-text">*/15 * * * *     every fifteen minutes
+0 0 * * 1        every Monday at midnight
+0 2 1 * *        on the first day of each month
+</code></pre>
+<p>A scheduled DAG run normally represents a logical data interval. For a daily pipeline, a run may process the data belonging to one complete day rather than simply whatever happens to exist when the worker starts.</p>
+<p>Tasks should therefore use Airflow&#x27;s logical interval values instead of calling the current system time inside business logic:</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">from</span> airflow.sdk <span class="hljs-keyword">import</span> task
+
+
+<span class="hljs-meta">@task</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">process_partition</span>(<span class="hljs-params">**context</span>):
+    start = context[<span class="hljs-string">&#x27;data_interval_start&#x27;</span>]
+    end = context[<span class="hljs-string">&#x27;data_interval_end&#x27;</span>]
+
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&#x27;Processing records from <span class="hljs-subst">{start}</span> to <span class="hljs-subst">{end}</span>&#x27;</span>)
+</code></pre>
+<p>This makes historical execution reproducible. Rerunning the same logical interval should process the same partition of data.</p>
+<p>Airflow also supports custom timetables and event-oriented scheduling when a simple cron expression does not describe the required behavior.</p>
+<h2>7. Catchup and backfills</h2>
+<p>Catchup creates missing scheduled DAG runs between the configured start date and the latest completed data interval.</p>
+<pre><code class="hljs language-python"><span class="hljs-meta">@dag(<span class="hljs-params">
+    schedule=<span class="hljs-string">&#x27;@daily&#x27;</span>,
+    start_date=pendulum.datetime(<span class="hljs-params"><span class="hljs-number">2026</span>, <span class="hljs-number">7</span>, <span class="hljs-number">1</span>, tz=<span class="hljs-string">&#x27;UTC&#x27;</span></span>),
+    catchup=<span class="hljs-literal">True</span>,
+</span>)</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">historical_pipeline</span>():
+    ...
+</code></pre>
+<p>A backfill explicitly creates DAG runs for a historical range. Backfills are useful when business logic changes, missing data arrives, or historical partitions must be recomputed.</p>
+<p>Backfill-safe tasks must be idempotent and partition-aware. A historical task should write to the partition represented by its data interval, not to a table or path derived from the current date.</p>
+<h2>8. Dependencies and trigger rules</h2>
+<p>Dependencies can be declared with the shift operators:</p>
+<pre><code class="hljs language-python">extract &gt;&gt; transform &gt;&gt; load
+</code></pre>
+<p>Airflow also supports fan-out and fan-in structures:</p>
+<pre><code class="hljs language-python">extract &gt;&gt; [transform_users, transform_orders]
+[transform_users, transform_orders] &gt;&gt; publish
+</code></pre>
+<p>By default, a downstream task generally runs only after all upstream tasks succeed. Trigger rules modify this condition.</p>
+<p>Common trigger rules include <code>all_success</code>, <code>all_done</code>, <code>one_success</code>, <code>one_failed</code>, <code>none_failed</code>, and <code>none_failed_min_one_success</code>.</p>
+<p>A cleanup task, for example, may need to run regardless of whether upstream computation succeeded:</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">from</span> airflow.providers.standard.operators.empty <span class="hljs-keyword">import</span> EmptyOperator
+
+cleanup = EmptyOperator(
+    task_id=<span class="hljs-string">&#x27;cleanup&#x27;</span>,
+    trigger_rule=<span class="hljs-string">&#x27;all_done&#x27;</span>,
+)
+
+[train_model, evaluate_model] &gt;&gt; cleanup
+</code></pre>
+<p>Trigger rules are especially important after branching because intentionally skipped branches should not necessarily prevent a downstream join from running.</p>
+<h2>9. Branching</h2>
+<p>Branching selects one or more downstream paths at runtime.</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">from</span> airflow.providers.standard.operators.empty <span class="hljs-keyword">import</span> EmptyOperator
+<span class="hljs-keyword">from</span> airflow.providers.standard.operators.python <span class="hljs-keyword">import</span> BranchPythonOperator
+
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">choose_path</span>(<span class="hljs-params">**context</span>) -&gt; <span class="hljs-built_in">str</span>:
+    row_count = context[<span class="hljs-string">&#x27;ti&#x27;</span>].xcom_pull(
+        task_ids=<span class="hljs-string">&#x27;count_rows&#x27;</span>,
+        key=<span class="hljs-string">&#x27;return_value&#x27;</span>,
+    )
+    <span class="hljs-keyword">return</span> <span class="hljs-string">&#x27;train_model&#x27;</span> <span class="hljs-keyword">if</span> row_count &gt;= <span class="hljs-number">1000</span> <span class="hljs-keyword">else</span> <span class="hljs-string">&#x27;skip_training&#x27;</span>
+
+
+choose = BranchPythonOperator(
+    task_id=<span class="hljs-string">&#x27;choose_path&#x27;</span>,
+    python_callable=choose_path,
+)
+
+train_model = EmptyOperator(task_id=<span class="hljs-string">&#x27;train_model&#x27;</span>)
+skip_training = EmptyOperator(task_id=<span class="hljs-string">&#x27;skip_training&#x27;</span>)
+
+join = EmptyOperator(
+    task_id=<span class="hljs-string">&#x27;join&#x27;</span>,
+    trigger_rule=<span class="hljs-string">&#x27;none_failed_min_one_success&#x27;</span>,
+)
+
+choose &gt;&gt; [train_model, skip_training] &gt;&gt; join
+</code></pre>
+<p>Tasks on branches that were not selected are marked as skipped. The downstream join therefore needs a trigger rule compatible with skipped upstream tasks.</p>
+<h2>10. XComs</h2>
+<p>Tasks may execute on different workers and should not communicate through shared process memory. XComs provide a mechanism for exchanging small values and metadata between task instances.</p>
+<p>The TaskFlow API automatically stores returned values as XComs:</p>
+<pre><code class="hljs language-python"><span class="hljs-meta">@task</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">create_model_path</span>() -&gt; <span class="hljs-built_in">str</span>:
+    <span class="hljs-keyword">return</span> <span class="hljs-string">&#x27;s3://models/churn/2026-07-18/model.pkl&#x27;</span>
+
+
+<span class="hljs-meta">@task</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">register_model</span>(<span class="hljs-params">model_path: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&#x27;Registering <span class="hljs-subst">{model_path}</span>&#x27;</span>)
+
+
+path = create_model_path()
+register_model(path)
+</code></pre>
+<p>XComs should contain small references such as identifiers, row counts, status values, or object-store paths. Large DataFrames and model binaries should be stored externally, with only their location passed through XCom.</p>
+<h2>11. Variables, connections, and secrets</h2>
+<p>Variables store runtime configuration expressed as key-value data.</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">from</span> airflow.sdk <span class="hljs-keyword">import</span> Variable
+
+environment = Variable.get(<span class="hljs-string">&#x27;environment&#x27;</span>, default=<span class="hljs-string">&#x27;development&#x27;</span>)
+settings = Variable.get(<span class="hljs-string">&#x27;pipeline_settings&#x27;</span>, deserialize_json=<span class="hljs-literal">True</span>)
+</code></pre>
+<p>Variables should not replace version-controlled application configuration. Values that define the structure or behavior of a DAG are usually easier to test and review when stored in code.</p>
+<p>Connections describe access to external systems. Operators and hooks typically refer to them by a connection identifier:</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">from</span> airflow.sdk <span class="hljs-keyword">import</span> Connection
+
+warehouse = Connection.get(<span class="hljs-string">&#x27;analytics_warehouse&#x27;</span>)
+<span class="hljs-built_in">print</span>(warehouse.host)
+</code></pre>
+<p>Credentials should not be hard-coded in DAG files. Production deployments commonly resolve connections and variables through environment injection or an external secrets backend.</p>
+<h2>12. Pools, queues, priorities, and concurrency</h2>
+<p>Parallel execution must be controlled because databases, APIs, clusters, and worker fleets have finite capacity.</p>
+<p>A pool limits how many pool slots may be occupied by a category of tasks. This can prevent hundreds of tasks from overwhelming a shared database.</p>
+<pre><code class="hljs language-python"><span class="hljs-meta">@task(<span class="hljs-params">
+    pool=<span class="hljs-string">&#x27;warehouse_queries&#x27;</span>,
+    pool_slots=<span class="hljs-number">2</span>,
+    priority_weight=<span class="hljs-number">10</span>,
+</span>)</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">expensive_query</span>() -&gt; <span class="hljs-literal">None</span>:
+    run_query()
+</code></pre>
+<p>Queues can route tasks to particular groups of workers when the chosen executor supports queue-based routing.</p>
+<pre><code class="hljs language-python"><span class="hljs-meta">@task(<span class="hljs-params">queue=<span class="hljs-string">&#x27;gpu&#x27;</span></span>)</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">train_deep_model</span>() -&gt; <span class="hljs-literal">None</span>:
+    train()
+</code></pre>
+<p>Airflow also exposes DAG-level and deployment-level concurrency controls. These should be configured together with the real capacity of downstream systems rather than treated only as Airflow tuning parameters.</p>
+<h2>13. Deadline alerts and observability</h2>
+<p>Production workflows require visibility into task states, retries, duration, logs, and missed completion expectations.</p>
+<p>Airflow 3 replaced the older SLA mechanism with Deadline Alerts. A deadline describes when a DAG run is expected to reach a particular timing condition and can invoke a callback when that deadline is missed.</p>
+<p>Operational monitoring should cover both orchestration and business correctness. A green task only means that its code completed successfully; it does not prove that the resulting dataset is complete or statistically valid.</p>
+<p>Data-quality checks should therefore be explicit tasks:</p>
+<pre><code class="hljs language-python"><span class="hljs-meta">@task</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">validate_output</span>(<span class="hljs-params">row_count: <span class="hljs-built_in">int</span>, null_rate: <span class="hljs-built_in">float</span></span>) -&gt; <span class="hljs-literal">None</span>:
+    <span class="hljs-keyword">if</span> row_count == <span class="hljs-number">0</span>:
+        <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">&#x27;Output dataset is empty&#x27;</span>)
+
+    <span class="hljs-keyword">if</span> null_rate &gt; <span class="hljs-number">0.01</span>:
+        <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">f&#x27;Null rate too high: <span class="hljs-subst">{null_rate}</span>&#x27;</span>)
+</code></pre>
+<h2>14. Airflow with Spark</h2>
+<p>Airflow and Spark solve different problems. Airflow orchestrates the workflow, while Spark performs distributed data processing.</p>
+<p>A Spark application can be submitted with <code>SparkSubmitOperator</code>:</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">from</span> airflow.providers.apache.spark.operators.spark_submit <span class="hljs-keyword">import</span> SparkSubmitOperator
+
+build_features = SparkSubmitOperator(
+    task_id=<span class="hljs-string">&#x27;build_features&#x27;</span>,
+    application=<span class="hljs-string">&#x27;/opt/spark/jobs/build_features.py&#x27;</span>,
+    conn_id=<span class="hljs-string">&#x27;spark_default&#x27;</span>,
+    application_args=[
+        <span class="hljs-string">&#x27;--input&#x27;</span>,
+        <span class="hljs-string">&#x27;s3://data/raw/orders/{{ data_interval_start | ds }}&#x27;</span>,
+        <span class="hljs-string">&#x27;--output&#x27;</span>,
+        <span class="hljs-string">&#x27;s3://data/features/orders/{{ data_interval_start | ds }}&#x27;</span>,
+    ],
+    conf={
+        <span class="hljs-string">&#x27;spark.executor.instances&#x27;</span>: <span class="hljs-string">&#x27;4&#x27;</span>,
+        <span class="hljs-string">&#x27;spark.executor.memory&#x27;</span>: <span class="hljs-string">&#x27;4g&#x27;</span>,
+        <span class="hljs-string">&#x27;spark.executor.cores&#x27;</span>: <span class="hljs-string">&#x27;2&#x27;</span>,
+    },
+)
+</code></pre>
+<p>Airflow submits and monitors the application, but Spark&#x27;s driver and executors perform the distributed computation. Large intermediate datasets should remain in the data platform rather than pass through Airflow.</p>
+<p>A complete machine-learning workflow may combine Spark and Python tasks:</p>
+<pre><code class="hljs language-python"><span class="hljs-keyword">from</span> datetime <span class="hljs-keyword">import</span> timedelta
+
+<span class="hljs-keyword">import</span> pendulum
+<span class="hljs-keyword">from</span> airflow.providers.apache.spark.operators.spark_submit <span class="hljs-keyword">import</span> SparkSubmitOperator
+<span class="hljs-keyword">from</span> airflow.sdk <span class="hljs-keyword">import</span> dag, task
+
+
+<span class="hljs-meta">@dag(<span class="hljs-params">
+    dag_id=<span class="hljs-string">&#x27;weekly_model_training&#x27;</span>,
+    schedule=<span class="hljs-string">&#x27;0 4 * * 1&#x27;</span>,
+    start_date=pendulum.datetime(<span class="hljs-params"><span class="hljs-number">2026</span>, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>, tz=<span class="hljs-string">&#x27;UTC&#x27;</span></span>),
+    catchup=<span class="hljs-literal">False</span>,
+    default_args={
+        <span class="hljs-string">&#x27;retries&#x27;</span>: <span class="hljs-number">2</span>,
+        <span class="hljs-string">&#x27;retry_delay&#x27;</span>: timedelta(<span class="hljs-params">minutes=<span class="hljs-number">10</span></span>),
+    },
+</span>)</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">weekly_model_training</span>():
+
+    build_features = SparkSubmitOperator(
+        task_id=<span class="hljs-string">&#x27;build_features&#x27;</span>,
+        application=<span class="hljs-string">&#x27;/opt/spark/jobs/features.py&#x27;</span>,
+        conn_id=<span class="hljs-string">&#x27;spark_default&#x27;</span>,
+        application_args=[
+            <span class="hljs-string">&#x27;--start&#x27;</span>, <span class="hljs-string">&#x27;{{ data_interval_start }}&#x27;</span>,
+            <span class="hljs-string">&#x27;--end&#x27;</span>, <span class="hljs-string">&#x27;{{ data_interval_end }}&#x27;</span>,
+        ],
+    )
+
+<span class="hljs-meta">    @task(<span class="hljs-params">pool=<span class="hljs-string">&#x27;training_jobs&#x27;</span></span>)</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">train_model</span>() -&gt; <span class="hljs-built_in">str</span>:
+        model_uri = train_from_feature_store()
+        <span class="hljs-keyword">return</span> model_uri
+
+<span class="hljs-meta">    @task</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">evaluate_model</span>(<span class="hljs-params">model_uri: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
+        <span class="hljs-keyword">return</span> evaluate(model_uri)
+
+<span class="hljs-meta">    @task</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">publish</span>(<span class="hljs-params">metrics: <span class="hljs-built_in">dict</span></span>) -&gt; <span class="hljs-literal">None</span>:
+        <span class="hljs-keyword">if</span> metrics[<span class="hljs-string">&#x27;auc&#x27;</span>] &lt; <span class="hljs-number">0.80</span>:
+            <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">&#x27;Model quality threshold not reached&#x27;</span>)
+        publish_model(metrics[<span class="hljs-string">&#x27;model_uri&#x27;</span>])
+
+    model_uri = train_model()
+    metrics = evaluate_model(model_uri)
+    publication = publish(metrics)
+
+    build_features &gt;&gt; model_uri
+    publication
+
+
+weekly_model_training()
+</code></pre>
+<p>The main engineering principle is separation of concerns. Airflow should describe dependencies, execution conditions, schedules, retries, and operational policy. The underlying systems should perform data processing, model training, storage, and serving.</p>
+<p>A reliable Airflow pipeline is therefore not merely a collection of Python functions. It is a reproducible dependency graph whose tasks are idempotent, independently retryable, observable, bounded in resource usage, and defined around explicit data intervals.</p></div></article></main><footer><nav aria-label="Contact"><a href="mailto:angelos.ntousis@student.uva.nl">email</a><a href="https://scholar.google.com/citations?user=krsoRTMAAAAJ">scholar</a><a href="https://github.com/angelosntousis">github</a><a href="https://www.linkedin.com/in/angelosntousis/">linkedin</a><a href="https://x.com/angelosntousis">x</a></nav></footer>
+  </body>
+</html>

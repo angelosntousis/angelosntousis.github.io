@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+<title>Angelos Ntousis</title>
+<link>https://angelosntousis.github.io/</link>
+<description>Mathematician studying AI. Sampling, optimization and probability.</description>
+<item><title>Apache Airflow from First Principles</title><link>https://angelosntousis.github.io/blog/apache-airflow-from-first-principles/</link><guid>https://angelosntousis.github.io/blog/apache-airflow-from-first-principles/</guid><pubDate>Sat, 18 Jul 2026 00:00:00 GMT</pubDate><description>A technical introduction to workflow orchestration, DAGs, scheduling, reliability, and Spark integration.</description></item>
+<item><title>Apache Spark from First Principles</title><link>https://angelosntousis.github.io/blog/apache-spark-from-first-principles/</link><guid>https://angelosntousis.github.io/blog/apache-spark-from-first-principles/</guid><pubDate>Sat, 18 Jul 2026 00:00:00 GMT</pubDate><description>Ten fundamental ideas for understanding distributed computation with Spark and PySpark.</description></item>
+<item><title>Sampling, Mixing, and Taming</title><link>https://angelosntousis.github.io/blog/sampling-mixing-and-taming/</link><guid>https://angelosntousis.github.io/blog/sampling-mixing-and-taming/</guid><pubDate>Sat, 18 Jul 2026 00:00:00 GMT</pubDate><description>An introduction to Langevin algorithms and why sampling becomes difficult beyond the classical setting.</description></item>
+</channel></rss>
