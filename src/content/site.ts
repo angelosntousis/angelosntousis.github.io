@@ -2,7 +2,7 @@ export const site = {
   url: "https://angelosntousis.github.io",
   name: "Angelos Ntousis",
   greekName: "Άγγελος Ντούσης",
-  tagline: "Mathematics & AI",
+  tagline: "Hello, I’m",
   description: "MSc student in Artificial Intelligence at the University of Amsterdam, with a background in mathematics.",
   email: "angelos.ntousis@student.uva.nl",
 };
